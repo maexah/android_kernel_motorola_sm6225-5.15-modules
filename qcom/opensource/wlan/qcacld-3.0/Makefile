@@ -13,16 +13,12 @@ M ?= $(shell pwd)
 
 ifeq ($(WLAN_ROOT),)
 WLAN_CHIPSET := qca_cld3
-LOCAL_DEV_NAME := $(patsubst .%,%,\
-	$(lastword $(strip $(subst /, ,$(M)))))
 
 KBUILD_OPTIONS += \
     WLAN_ROOT=$(KERNEL_SRC)/$(M) \
     CONFIG_QCA_CLD_WLAN=m \
     CONFIG_CNSS_OUT_OF_TREE=y \
-    CONFIG_CNSS2=m \
     CONFIG_ICNSS2=m \
-    CONFIG_CNSS2_QMI=y \
     CONFIG_ICNSS2_QMI=y \
     CONFIG_CNSS_QMI_SVC=m \
     CONFIG_CNSS_PLAT_IPC_QMI_SVC=m \
@@ -30,16 +26,12 @@ KBUILD_OPTIONS += \
     CONFIG_WCNSS_MEM_PRE_ALLOC=m \
     CONFIG_CNSS_UTILS=m \
     CONFIG_CNSS_HW_SECURE_DISABLE=y \
-    CONFIG_BUS_AUTO_SUSPEND=y \
     BOARD_PLATFORM=$(TARGET_BOARD_PLATFORM) \
-    WLAN_PROFILE=$(LOCAL_DEV_NAME) \
-    DYNAMIC_SINGLE_CHIP=$(LOCAL_DEV_NAME) \
-    MODNAME=$(WLAN_CHIPSET)_$(LOCAL_DEV_NAME) \
-    DEVNAME=$(LOCAL_DEV_NAME) \
+    MODNAME=$(WLAN_CHIPSET)_wlan \
     WLAN_CTRL_NAME=wlan
 endif
 
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS=$(OUT_DIR)/../sm8550-modules/qcom/opensource/wlan/platform/Module.symvers
+KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS=$(OUT_DIR)/../sm6225-5.15-modules/qcom/opensource/wlan/platform/Module.symvers
 
 all:
 	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS)

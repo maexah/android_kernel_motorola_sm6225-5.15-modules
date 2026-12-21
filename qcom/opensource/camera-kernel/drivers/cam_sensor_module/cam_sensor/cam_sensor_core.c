@@ -414,11 +414,18 @@ int32_t cam_handle_cmd_buffers_for_probe(void *cmd_buf,
 	switch (cmd_buf_num) {
 	case 0: {
 		struct cam_cmd_i2c_info *i2c_info = NULL;
-		struct cam_cmd_probe *probe_info;
+		struct cam_cmd_probe probe_local = {0};
+		/* Legacy (35-4) userspace sends cam_cmd_probe without sub-device fields */
+		const size_t legacy_probe_size =
+			offsetof(struct cam_cmd_probe, probe_sub_device);
+		size_t probe_size = sizeof(struct cam_cmd_probe);
+
+		if (cmd_buf_length < (sizeof(struct cam_cmd_i2c_info) +
+			sizeof(struct cam_cmd_probe)))
+			probe_size = legacy_probe_size;
 
 		if (remain_len <
-			(sizeof(struct cam_cmd_i2c_info) +
-			sizeof(struct cam_cmd_probe))) {
+			(sizeof(struct cam_cmd_i2c_info) + probe_size)) {
 			CAM_ERR(CAM_SENSOR,
 				"not enough buffer for cam_cmd_i2c_info");
 			return -EINVAL;
@@ -429,14 +436,14 @@ int32_t cam_handle_cmd_buffers_for_probe(void *cmd_buf,
 			CAM_ERR(CAM_SENSOR, "Failed in Updating the i2c Info");
 			return rc;
 		}
-		probe_info = (struct cam_cmd_probe *)
-			(cmd_buf + sizeof(struct cam_cmd_i2c_info));
-		rc = cam_sensor_update_slave_info(probe_info, s_ctrl);
+		memcpy(&probe_local,
+			(uint8_t *)cmd_buf + sizeof(struct cam_cmd_i2c_info),
+			probe_size);
+		rc = cam_sensor_update_slave_info(&probe_local, s_ctrl);
 		if (rc < 0) {
 			CAM_ERR(CAM_SENSOR, "Updating the slave Info");
 			return rc;
 		}
-		cmd_buf = probe_info;
 	}
 		break;
 	case 1: {
